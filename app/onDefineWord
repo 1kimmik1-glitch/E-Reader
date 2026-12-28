@@ -1,0 +1,12 @@
+fun openSystemDictionary(context: Context, word: String, onFallbackLookup: (String) -> Unit) {
+    val intent = Intent(Intent.ACTION_PROCESS_TEXT).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_PROCESS_TEXT, word)
+        putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true)
+    }
+    if (intent.resolveActivity(context.packageManager) != null) {
+        context.startActivity(Intent.createChooser(intent, "Define \"$word\""))
+    } else {
+        onFallbackLookup(word) // Query free DictionaryAPI.dev and display in a ModalBottomSheet
+    }
+}
