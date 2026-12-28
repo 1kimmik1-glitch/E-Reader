@@ -1,0 +1,32 @@
+// 1. Pass your custom ActionMode to Readium's factory
+val navigatorFactory = EpubNavigatorFactory(publication)
+val fragmentFactory = navigatorFactory.createFragmentFactory(
+    initialLocator = savedLocator,
+    configuration = EpubNavigatorFragment.Configuration(
+        selectionActionModeCallback = ReaderSelectionActionMode(
+            context = context,
+            navigator = navigator,
+            scope = coroutineScope,
+            onSaveHighlight = { locator, text, hex ->
+                viewModel.saveHighlight(bookId, locator.toJSON().toString(), text, hex)
+            },
+            onDefineWord = { word -> viewModel.lookupDefinition(word) }
+        )
+    )
+)
+
+// 2. Render saved highlights from Room onto the EPUB pages
+LaunchedEffect(savedAnnotations) {
+    val decorations = savedAnnotations
+        .filter { it.type == "HIGHLIGHT" }
+        .mapNotNull { entity ->
+            val locator = Locator.fromJSON(org.json.JSONObject(entity.locatorJson)) ?: return@mapNotNull null
+            val intColor = android.graphics.Color.parseColor(entity.colorHex ?: "#FFF59D")
+            Decoration(
+                id = entity.id.toString(),
+                locator = locator,
+                style = Decoration.Style.Highlight(tint = intColor, isActive = false)
+            )
+        }
+    (navigator as? DecorableNavigator)?.applyDecorations(decorations, group = "user_highlights")
+}
